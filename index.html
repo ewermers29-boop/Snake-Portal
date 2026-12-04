@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080c12">
+    <meta name="description" content="Snake-Portal, an interactive Ouroboros portal prototype.">
+    <title>Snake-Portal | The Doorman</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <main class="experience">
+      <canvas id="portal-canvas" aria-label="Animated 3D Ouroboros portal"></canvas>
+
+      <header class="masthead">
+        <a class="wordmark" href="./" aria-label="Snake-Portal home">
+          <span class="wordmark-mark" aria-hidden="true">∞</span>
+          <span>SNAKE<span class="wordmark-divider">/</span>PORTAL</span>
+        </a>
+        <span class="project-label">AN INTERACTIVE STUDY</span>
+      </header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow"><span class="live-dot"></span> 07 — THE DOORMAN</p>
+        <h1 id="page-title">A doorway<br>between <em>worlds.</em></h1>
+        <p class="intro-copy">A living threshold. Come closer and see what wakes.</p>
+      </section>
+
+      <div class="scene-caption" aria-hidden="true">
+        <span>OUROBOROS PORTAL</span>
+        <span class="caption-rule"></span>
+        <span>01 / 01</span>
+      </div>
+
+      <section class="proximity-panel" aria-label="Portal proximity controls">
+        <div class="status-row">
+          <div>
+            <p class="control-label">PROXIMITY SIMULATOR</p>
+            <p class="state-name" id="state-name" aria-live="polite">IDLE</p>
+          </div>
+          <div class="distance-readout">
+            <span class="distance-value" id="distance-value">140</span>
+            <span class="distance-unit">cm</span>
+          </div>
+        </div>
+        <label class="sr-only" for="distance-slider">Visitor distance from portal in centimeters</label>
+        <input id="distance-slider" type="range" min="0" max="150" value="140" step="1">
+        <div class="range-labels" aria-hidden="true">
+          <span>ARRIVAL <b>0 cm</b></span>
+          <span>APPROACH <b>51–100 cm</b></span>
+          <span>IDLE <b>101+ cm</b></span>
+        </div>
+      </section>
+
+      <footer class="footer-note">
+        <span>MOVE THE DISTANCE CONTROL TO APPROACH</span>
+        <span class="footer-separator">·</span>
+        <span>A THREE.JS STUDY</span>
+      </footer>
+    </main>
+    <script type="module" src="./three.js/main.js"></script>
+  </body>
+</html>
