@@ -23,7 +23,7 @@ body {
   height: 100%;
   margin: 0;
   overflow: hidden;
-  background: #080c12;
+  background: #17232c;
 }
 
 body {
@@ -53,8 +53,9 @@ body {
   z-index: 1;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(8, 12, 18, 0.94) 0%, rgba(8, 12, 18, 0.75) 27%, rgba(8, 12, 18, 0.05) 62%),
-    linear-gradient(0deg, rgba(8, 12, 18, 0.88) 0%, transparent 28%, transparent 74%, rgba(8, 12, 18, 0.38) 100%);
+    radial-gradient(ellipse 42% 62% at 70% 48%, rgba(60, 135, 157, 0.24) 0%, rgba(41, 83, 101, 0.12) 48%, transparent 100%),
+    linear-gradient(90deg, rgba(12, 19, 26, 0.76) 0%, rgba(12, 19, 26, 0.46) 27%, rgba(12, 19, 26, 0.02) 62%),
+    linear-gradient(0deg, rgba(12, 19, 26, 0.66) 0%, transparent 28%, transparent 74%, rgba(12, 19, 26, 0.22) 100%);
   content: '';
   pointer-events: none;
 }
@@ -141,7 +142,7 @@ body {
 
 h1 {
   margin: 0;
-  font-size: clamp(42px, 5.3vw, 75px);
+  font-size: clamp(42px, 4.7vw, 68px);
   font-weight: 500;
   letter-spacing: -0.075em;
   line-height: 0.99;
@@ -332,8 +333,9 @@ h1 em {
 
   .experience::before {
     background:
-      linear-gradient(180deg, rgba(8, 12, 18, 0.76) 0%, rgba(8, 12, 18, 0.26) 38%, rgba(8, 12, 18, 0.14) 60%, rgba(8, 12, 18, 0.92) 100%),
-      linear-gradient(90deg, rgba(8, 12, 18, 0.45), transparent 70%);
+      radial-gradient(ellipse 74% 42% at 50% 54%, rgba(60, 135, 157, 0.2) 0%, transparent 100%),
+      linear-gradient(180deg, rgba(12, 19, 26, 0.58) 0%, rgba(12, 19, 26, 0.15) 38%, rgba(12, 19, 26, 0.08) 60%, rgba(12, 19, 26, 0.72) 100%),
+      linear-gradient(90deg, rgba(12, 19, 26, 0.28), transparent 70%);
   }
 
   .masthead {

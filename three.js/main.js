@@ -17,8 +17,8 @@ try {
 
 function startExperience(THREE) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#080c12');
-  scene.fog = new THREE.Fog('#080c12', 11, 25);
+  scene.background = new THREE.Color('#17232c');
+  scene.fog = new THREE.Fog('#17232c', 11, 25);
 
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 60);
   camera.position.set(0, 0.2, 9.5);
@@ -50,7 +50,7 @@ function startExperience(THREE) {
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(80, 80),
     new THREE.MeshStandardMaterial({
-      color: '#10151b',
+      color: '#1d2931',
       roughness: 0.82,
       metalness: 0.12
     })
@@ -63,7 +63,7 @@ function startExperience(THREE) {
   grid.position.y = -2.33;
   for (const material of Array.isArray(grid.material) ? grid.material : [grid.material]) {
     material.transparent = true;
-    material.opacity = 0.2;
+    material.opacity = 0.24;
     material.depthWrite = false;
   }
   scene.add(grid);
@@ -92,59 +92,129 @@ function startExperience(THREE) {
 
         void main() {
           vec2 centered = vUv * 2.0 - 1.0;
-          float radius = length(centered);
+          float radius = length(vec2(centered.x, centered.y * 1.18));
           if (radius > 1.0) discard;
 
           float angle = atan(centered.y, centered.x);
-          float spiral = sin(radius * 29.0 - angle * 5.0 - uTime * (0.35 + uEnergy * 1.6));
-          float current = smoothstep(-0.55, 0.85, spiral);
-          float bands = 0.5 + 0.5 * sin(radius * 48.0 - angle * 3.0 - uTime * 0.9);
-          vec3 deep = vec3(0.025, 0.09, 0.15);
-          vec3 blue = vec3(0.08, 0.42, 0.62);
-          vec3 violet = vec3(0.29, 0.22, 0.58);
-          vec3 color = mix(deep, blue, current);
-          color = mix(color, violet, bands * 0.24);
-
-          float edge = smoothstep(1.0, 0.53, radius);
-          float glow = (0.34 + current * 0.36 + bands * 0.13) * edge;
-          float alpha = (0.24 + 0.52 * uEnergy) * edge;
-          gl_FragColor = vec4(color * glow * (0.7 + uEnergy), alpha);
+          float flow = sin(angle * 5.0 + radius * 13.0 - uTime * (0.55 + uEnergy));
+          flow += 0.45 * sin(angle * 11.0 - radius * 7.0 - uTime * 0.6);
+          float filaments = pow(max(0.0, sin(angle * 8.0 + radius * 22.0 - uTime)), 11.0);
+          float edge = 1.0 - smoothstep(0.93, 1.0, radius);
+          float rim = exp(-pow((radius - 0.91) * 75.0, 2.0));
+          float currents = smoothstep(0.28, 1.0, flow) * smoothstep(0.12, 0.82, radius);
+          vec3 color = mix(vec3(0.004, 0.009, 0.018), vec3(0.018, 0.055, 0.12), radius);
+          color += vec3(0.018, 0.16, 0.38) * currents;
+          color += vec3(0.025, 0.25, 0.48) * filaments * smoothstep(0.18, 0.9, radius);
+          color += vec3(0.3, 0.78, 1.0) * rim * (0.34 + uEnergy * 0.5);
+          gl_FragColor = vec4(color, edge);
         }
       `,
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending
+      blending: THREE.NormalBlending
     })
   );
   portalField.position.z = -0.2;
+  portalField.scale.y = 1.18;
   portal.add(portalField);
 
+  const scaleCanvas = document.createElement('canvas');
+  scaleCanvas.width = 512;
+  scaleCanvas.height = 256;
+  const scaleContext = scaleCanvas.getContext('2d');
+  if (!scaleContext) {
+    throw new Error('Could not create the serpent scale texture.');
+  }
+  scaleContext.fillStyle = '#647052';
+  scaleContext.fillRect(0, 0, scaleCanvas.width, scaleCanvas.height);
+  for (let row = 0; row < 12; row += 1) {
+    const offset = row % 2 === 0 ? 0 : 16;
+    for (let column = -1; column < 17; column += 1) {
+      const x = column * 32 + offset;
+      const y = row * 22;
+      scaleContext.beginPath();
+      scaleContext.moveTo(x, y);
+      scaleContext.quadraticCurveTo(x + 16, y + 3, x + 32, y);
+      scaleContext.quadraticCurveTo(x + 29, y + 19, x + 16, y + 22);
+      scaleContext.quadraticCurveTo(x + 3, y + 19, x, y);
+      scaleContext.fillStyle = (row + column) % 2 === 0 ? '#788363' : '#687657';
+      scaleContext.fill();
+      scaleContext.strokeStyle = 'rgba(221, 213, 157, 0.32)';
+      scaleContext.lineWidth = 1;
+      scaleContext.stroke();
+    }
+  }
+  const scaleTexture = new THREE.CanvasTexture(scaleCanvas);
+  scaleTexture.colorSpace = THREE.SRGBColorSpace;
+  scaleTexture.wrapS = THREE.RepeatWrapping;
+  scaleTexture.wrapT = THREE.RepeatWrapping;
+  const scaleBump = scaleTexture.clone();
+  scaleBump.colorSpace = THREE.NoColorSpace;
+
   const bodyMaterial = new THREE.MeshStandardMaterial({
-    color: '#7d6040',
-    metalness: 0.74,
-    roughness: 0.3,
-    emissive: '#173a43',
-    emissiveIntensity: 0.42
+    color: '#e1d8ae',
+    map: scaleTexture,
+    bumpMap: scaleBump,
+    bumpScale: 0.045,
+    metalness: 0.12,
+    roughness: 0.52,
+    emissive: '#14211b',
+    emissiveIntensity: 0.16
   });
   const bodyHighlight = new THREE.MeshStandardMaterial({
-    color: '#b88d55',
-    metalness: 0.8,
-    roughness: 0.24,
-    emissive: '#164b53',
-    emissiveIntensity: 0.3
+    color: '#7d8059',
+    map: scaleTexture,
+    bumpMap: scaleBump,
+    bumpScale: 0.04,
+    metalness: 0.24,
+    roughness: 0.4,
+    emissive: '#17221a',
+    emissiveIntensity: 0.12
   });
   const darkMetal = new THREE.MeshStandardMaterial({
-    color: '#18252b',
-    metalness: 0.8,
-    roughness: 0.28
+    color: '#11181b',
+    metalness: 0.86,
+    roughness: 0.22
   });
+  const headMaterial = bodyHighlight.clone();
+  headMaterial.color.set('#d7d0aa');
+  headMaterial.emissive.set('#1a2316');
+  headMaterial.emissiveIntensity = 0.1;
 
   const serpent = new THREE.Group();
   portal.add(serpent);
 
+  const bodyStart = 1.86;
+  const bodyEnd = 7.56;
+  const bodyPathPoints = [
+    new THREE.Vector3(-0.08, 1.39, 0.22),
+    new THREE.Vector3(-0.18, 1.37, 0.16),
+    new THREE.Vector3(-0.29, 1.32, 0.08),
+    new THREE.Vector3(
+      Math.cos(bodyStart) * (1.31 + Math.sin(bodyStart * 3.0) * 0.018),
+      Math.sin(bodyStart) * (1.31 + Math.sin(bodyStart * 3.0) * 0.018),
+      Math.sin(bodyStart * 2.0) * 0.012
+    )
+  ];
+  for (let index = 1; index <= 64; index += 1) {
+    const angle = bodyStart + ((bodyEnd - bodyStart) * index) / 64;
+    const radius = 1.31 + Math.sin(angle * 3.0) * 0.018;
+    bodyPathPoints.push(new THREE.Vector3(
+      Math.cos(angle) * radius,
+      Math.sin(angle) * radius,
+      Math.sin(angle * 2.0) * 0.012
+    ));
+  }
+  const bodyPath = new THREE.CatmullRomCurve3(bodyPathPoints, false, 'centripetal');
   const body = new THREE.Mesh(
-    new THREE.TorusGeometry(1.32, 0.205, 24, 180),
+    createTaperedTube(
+      THREE,
+      bodyPath,
+      288,
+      18,
+      (progress) => 0.006 + 0.164 * THREE.MathUtils.smoothstep(progress, 0, 0.045)
+    ),
     bodyMaterial
   );
   serpent.add(body);
@@ -152,11 +222,11 @@ function startExperience(THREE) {
   const innerRim = new THREE.Mesh(
     new THREE.TorusGeometry(1.075, 0.027, 10, 180),
     new THREE.MeshStandardMaterial({
-      color: '#86dce0',
-      metalness: 0.45,
-      roughness: 0.28,
-      emissive: '#1b9ca8',
-      emissiveIntensity: 0.65
+      color: '#d8f6ff',
+      metalness: 0.55,
+      roughness: 0.2,
+      emissive: '#4cb9ee',
+      emissiveIntensity: 0.85
     })
   );
   innerRim.position.z = 0.015;
@@ -165,77 +235,85 @@ function startExperience(THREE) {
   const outerRim = new THREE.Mesh(
     new THREE.TorusGeometry(1.57, 0.018, 8, 180),
     new THREE.MeshStandardMaterial({
-      color: '#c48b51',
-      metalness: 0.72,
-      roughness: 0.32,
-      emissive: '#5c321a',
-      emissiveIntensity: 0.35
+      color: '#58686d',
+      metalness: 0.85,
+      roughness: 0.26,
+      emissive: '#17333a',
+      emissiveIntensity: 0.3
     })
   );
   outerRim.position.z = -0.025;
   serpent.add(outerRim);
 
-  const scaleGeometry = new THREE.SphereGeometry(0.055, 10, 8);
-  const scaleCount = 34;
-  for (let index = 0; index < scaleCount; index += 1) {
-    const angle = (index / scaleCount) * Math.PI * 2;
-    const scale = new THREE.Mesh(scaleGeometry, index % 4 === 0 ? bodyHighlight : darkMetal);
-    scale.position.set(Math.cos(angle) * 1.32, Math.sin(angle) * 1.32, 0.19);
-    scale.scale.set(1.15, 0.72, 0.38);
-    scale.rotation.z = angle + Math.PI / 2;
-    serpent.add(scale);
-  }
-
   const head = new THREE.Group();
-  head.position.set(0.34, 1.18, 0.05);
+  head.position.set(0.38, 1.24, 0.05);
+  head.rotation.y = 0.38;
+  head.rotation.z = -0.22;
   serpent.add(head);
 
-  const headShape = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), bodyHighlight);
-  headShape.scale.set(0.39, 0.285, 0.275);
+  const headShape = new THREE.Mesh(createSnakeHeadGeometry(THREE), headMaterial);
   head.add(headShape);
 
-  const snout = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), bodyMaterial);
-  snout.position.set(-0.265, -0.035, 0.015);
-  snout.scale.set(0.29, 0.16, 0.215);
-  head.add(snout);
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), headMaterial);
+  muzzle.position.set(-0.49, 0, 0);
+  muzzle.scale.set(0.09, 0.105, 0.19);
+  head.add(muzzle);
 
-  const eyeWhite = new THREE.MeshStandardMaterial({
-    color: '#f0d7a1',
-    emissive: '#8b5a2c',
-    emissiveIntensity: 0.32
+  const jaw = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), headMaterial);
+  jaw.position.set(-0.2, -0.12, 0);
+  jaw.scale.set(0.27, 0.065, 0.22);
+  head.add(jaw);
+
+  const mouthMaterial = new THREE.MeshStandardMaterial({
+    color: '#283326',
+    roughness: 0.72
+  });
+  const eyeMaterial = new THREE.MeshStandardMaterial({
+    color: '#bd9c56',
+    metalness: 0.28,
+    roughness: 0.32,
+    emissive: '#513c1c',
+    emissiveIntensity: 0.12
   });
   const pupilMaterial = new THREE.MeshStandardMaterial({
-    color: '#071013',
-    metalness: 0.15,
-    roughness: 0.3
+    color: '#080d0c',
+    roughness: 0.24
   });
 
   for (const side of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 12), eyeWhite);
-    eye.position.set(-0.15, 0.115, side * 0.22);
-    eye.scale.set(1, 1.1, 0.58);
+    const socket = new THREE.Mesh(new THREE.SphereGeometry(0.073, 18, 14), mouthMaterial);
+    socket.position.set(-0.1, 0.145, side * 0.26);
+    socket.scale.set(1.05, 0.85, 0.72);
+    head.add(socket);
+
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.05, 18, 14), eyeMaterial);
+    eye.position.set(-0.105, 0.147, side * 0.29);
+    eye.scale.set(1, 0.85, 0.66);
     head.add(eye);
 
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.034, 12, 10), pupilMaterial);
-    pupil.position.set(-0.178, 0.112, side * 0.259);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.022, 14, 12), pupilMaterial);
+    pupil.position.set(-0.11, 0.147, side * 0.321);
+    pupil.scale.set(0.42, 1.35, 0.48);
     head.add(pupil);
+
+    const mouthCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.49, -0.06, side * 0.14),
+      new THREE.Vector3(-0.35, -0.13, side * 0.2),
+      new THREE.Vector3(-0.12, -0.15, side * 0.22),
+      new THREE.Vector3(0.1, -0.08, side * 0.18)
+    ]);
+    head.add(new THREE.Mesh(
+      new THREE.TubeGeometry(mouthCurve, 24, 0.007, 6, false),
+      mouthMaterial
+    ));
   }
 
-  const tail = new THREE.Mesh(
-    new THREE.ConeGeometry(0.19, 0.74, 20, 1),
-    bodyMaterial
-  );
-  tail.position.set(-0.37, 1.16, 0);
-  tail.rotation.z = -Math.PI / 2;
-  serpent.add(tail);
-
-  const tailBand = new THREE.Mesh(
-    new THREE.TorusGeometry(0.15, 0.025, 8, 20),
-    bodyHighlight
-  );
-  tailBand.position.set(-0.68, 1.16, 0);
-  tailBand.rotation.y = Math.PI / 2;
-  serpent.add(tailBand);
+  const nostrilGeometry = new THREE.SphereGeometry(0.014, 12, 10);
+  for (const side of [-1, 1]) {
+    const nostril = new THREE.Mesh(nostrilGeometry, pupilMaterial);
+    nostril.position.set(-0.46, 0.055, side * 0.13);
+    head.add(nostril);
+  }
 
   const base = new THREE.Group();
   scene.add(base);
@@ -342,8 +420,8 @@ function startExperience(THREE) {
     portalParticlesUpdate(particles, elapsed, targetState.spin);
     portalField.material.uniforms.uTime.value = elapsed;
     portalField.material.uniforms.uEnergy.value = currentEnergy;
-    bodyMaterial.emissiveIntensity = 0.2 + currentEnergy * 0.55;
-    innerRim.material.emissiveIntensity = 0.3 + currentEnergy * 1.25;
+    bodyMaterial.emissiveIntensity = 0.08 + currentEnergy * 0.18;
+    innerRim.material.emissiveIntensity = 0.45 + currentEnergy * 1.0;
     portalLight.intensity = 2 + currentEnergy * 15;
     warmLight.intensity = 8 + currentEnergy * 7;
     particles.material.opacity = 0.15 + currentEnergy * 0.62;
@@ -358,4 +436,91 @@ function startExperience(THREE) {
 function portalParticlesUpdate(particles, elapsed, spin) {
   particles.rotation.z = Math.sin(elapsed * 0.16) * 0.08;
   particles.rotation.y = Math.sin(elapsed * (0.08 + spin * 0.05)) * 0.06;
+}
+
+function createTaperedTube(THREE, curve, tubularSegments, radialSegments, radiusAt) {
+  const frames = curve.computeFrenetFrames(tubularSegments, false);
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+
+  for (let segment = 0; segment <= tubularSegments; segment += 1) {
+    const progress = segment / tubularSegments;
+    const center = curve.getPointAt(progress);
+    const radius = radiusAt(progress);
+
+    for (let side = 0; side <= radialSegments; side += 1) {
+      const angle = (side / radialSegments) * Math.PI * 2;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const vertex = center.clone()
+        .addScaledVector(frames.normals[segment], radius * cos)
+        .addScaledVector(frames.binormals[segment], radius * sin);
+      positions.push(vertex.x, vertex.y, vertex.z);
+      uvs.push(progress, side / radialSegments);
+    }
+  }
+
+  for (let segment = 0; segment < tubularSegments; segment += 1) {
+    for (let side = 0; side < radialSegments; side += 1) {
+      const first = segment * (radialSegments + 1) + side;
+      const next = first + radialSegments + 1;
+      indices.push(first, first + 1, next, next, first + 1, next + 1);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function createSnakeHeadGeometry(THREE) {
+  const profilePoints = [
+    new THREE.Vector3(-0.52, 0.075, 0.16),
+    new THREE.Vector3(-0.44, 0.12, 0.235),
+    new THREE.Vector3(-0.25, 0.17, 0.29),
+    new THREE.Vector3(-0.04, 0.185, 0.305),
+    new THREE.Vector3(0.16, 0.15, 0.265),
+    new THREE.Vector3(0.31, 0.095, 0.18),
+    new THREE.Vector3(0.38, 0.025, 0.07)
+  ];
+  const profile = new THREE.CatmullRomCurve3(profilePoints, false, 'centripetal');
+  const longitudinalSegments = 48;
+  const radialSegments = 32;
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+
+  for (let segment = 0; segment <= longitudinalSegments; segment += 1) {
+    const progress = segment / longitudinalSegments;
+    const section = profile.getPointAt(progress);
+
+    for (let side = 0; side <= radialSegments; side += 1) {
+      const angle = (side / radialSegments) * Math.PI * 2;
+      positions.push(
+        section.x,
+        Math.cos(angle) * section.y,
+        Math.sin(angle) * section.z
+      );
+      uvs.push(progress, side / radialSegments);
+    }
+  }
+
+  for (let segment = 0; segment < longitudinalSegments; segment += 1) {
+    for (let side = 0; side < radialSegments; side += 1) {
+      const first = segment * (radialSegments + 1) + side;
+      const next = first + radialSegments + 1;
+      indices.push(first, first + 1, next, next, first + 1, next + 1);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
 }
